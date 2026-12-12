@@ -1,9 +1,20 @@
 # k-observe-log
 
-**规划中 · Planned** · K0821 · P0 · [MIT](LICENSE)
+K 语言的结构化日志库。**实验性实现** · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
-K 语言的结构化日志库，属于「开发与运维 / 可观测性」。当前提供设计和验收计划，尚无可导入实现或已通过的测试。
+将带级别、请求标识和消息的结构化事件写入有界 JSONL 缓冲；按截止时间刷新或关闭。
 
-[独立设计](DESIGN.md) · [接口规划](API.md) · [验收用例](ACCEPTANCE.md) · [同领域清单](https://github.com/kense-labs/kense/tree/main/ecosystem/tracks/observe.md) · [生态主仓库](https://github.com/kense-labs/kense/tree/main/ecosystem)
+## 使用
 
-This is a proposed K library. No runtime or release is available yet.
+```k
+import observe_log from "kense-labs/k-observe-log@main";
+```
+
+[实际接口](observe_log.k) · [端到端调用示例](tests/e2e.k) · [有限域验证与反例](verification/README.md)
+
+```sh
+k run tests/e2e.k
+k run verification/model.k
+```
+
+验证域为两个预置事件在 0..90 字节预算下逐条尝试提交；核对拒绝前后缓冲。 [原始设计](DESIGN.md)、[接口提案](API.md)与[验收规划](ACCEPTANCE.md)用于追踪后续工作，未覆盖的能力不计为已实现。
