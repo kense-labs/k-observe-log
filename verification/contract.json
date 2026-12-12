@@ -1,0 +1,8 @@
+{
+  "scope": "将带级别、请求标识和消息的结构化事件写入有界 JSONL 缓冲；按截止时间刷新或关闭。",
+  "domain": "两个预置事件在 0..90 字节预算下逐条尝试提交；核对拒绝前后缓冲。",
+  "mutant": [
+    "    if line.len > l.limit - l.data.len { return false; } l.data.append(line); return true;",
+    "    if line.len >= l.limit - l.data.len { return false; } l.data.append(line); return true;"
+  ]
+}
