@@ -25,7 +25,7 @@ struct Field {
 }
 struct VModule {
     pattern: u8[..64] = "",
-    level:   i64     = 0,
+    level:   i64      = 0,
 }
 // format: 0=JSON (zap/logrus JSON), 1=LOGFMT (logrus text), 2=KLOG (klog/v2).
 struct LogConfig {
@@ -149,15 +149,15 @@ fn logfmt_append(out: u8[>..]&, val: const u8[:]) {
     json::format_string(out, val);
 }
 fn format_field_val(cfg: const LogConfig&, f: const Field&, out: u8[>..]&) {
-        let masked = cfg.redact && is_sensitive_key(f.key);
-        if masked { out.append("[REDACTED]"); return; }
-        if cfg.redact { redact_value(f.val, out); } else { out.append(f.val); }
+    let masked = cfg.redact && is_sensitive_key(f.key);
+    if masked { out.append("[REDACTED]"); return; }
+    if cfg.redact { redact_value(f.val, out); } else { out.append(f.val); }
 }
 // Returns: 0=filtered, 1=encoded, -1=invalid.
 fn encode_record(
-    cfg: const LogConfig&, ts: const u8[:], logger_name: const u8[:],
+    cfg:      const LogConfig&, ts: const u8[:], logger_name: const u8[:],
     severity: i64, v_level: i64, msg: const u8[:], fields: const Field[:],
-    out: u8[>..]&,
+    out:      u8[>..]&,
 ) -> i64 {
     if cfg.format < 0 || cfg.format > 2 || severity < 0 || severity > 5 || v_level < 0 || v_level > 10 || fields.len > 32 { return -1; }
     if ts.len == 0 || ts.len > 64 || logger_name.len > 128 { return -1; }
@@ -204,9 +204,9 @@ fn encode_record(
     return 1;
 }
 fn write_record(
-    l: Log&, cfg: const LogConfig&, ts: const u8[:], logger_name: const u8[:],
+    l:        Log&, cfg: const LogConfig&, ts: const u8[:], logger_name: const u8[:],
     severity: i64, v_level: i64, msg: const u8[:], fields: const Field[:],
-    dropped: i64&,
+    dropped:  i64&,
 ) -> i64 {
     if l.closed { dropped += 1; return -2; }
     var line = str("");
