@@ -31,5 +31,11 @@ fn main() {
     cfg.format = 0;
     assert(observe_log::write_record(buf, cfg, "2026-12-13T00:00:00Z", "etcd", 2, 0, "short", [], dropped) == 1 && dropped == 0);
     assert(observe_log::write_record(buf, cfg, "2026-12-13T00:00:00Z", "etcd", 2, 0, "too long for remaining buffer", flds, dropped) == -2 && dropped == 1);
+    assert(observe_log::level_name(3) == "warn" && observe_log::level_name(4) == "error" && observe_log::level_name(5) == "fatal" && observe_log::level_name(99) == "unknown");
+    var cfg2 = observe_log::LogConfig { min_level: 1, verbosity: 2, format: 2, redact: false, .. };
+    assert(observe_log::effective_verbosity(cfg2, "any") == 2);
+    for lv in [3, 4, 5] { var ke = str(""); assert(observe_log::encode_record(cfg2, "2026-12-13T00:00:00Z", "k", lv, 0, "m", [], ke) == 1); }
+    cfg2.format = 1; var lfe = str("");
+    assert(observe_log::encode_record(cfg2, "2026-12-13T00:00:00Z", "k", 3, 0, "m", [observe_log::Field { key: "msg", val: "hello world" }], lfe) == 1);
     print("E2E OK");
 }
