@@ -5,16 +5,16 @@ import os;
 import json;
 
 root struct Log { data: u8[>..<] = [], limit: i64, closed: bool = false }
-fn emit(l: Log&, level: const u8[:], request: i64, message: const u8[:]) -> bool {
+inline fn emit(l: Log&, level: const u8[:], request: i64, message: const u8[:]) -> bool {
     if l.closed { return false; }
     var line = str("{\"level\":"); json::format_string(line, level); format(line, ",\"request_id\":", request, ",\"message\":"); json::format_string(line, message); line.append("}\n");
     if line.len > l.limit - l.data.len { return false; } l.data.append(line); return true;
 }
-fn flush(l: Log&, out: u8[>..]&, deadline: i64) -> bool {
+inline fn flush(l: Log&, out: u8[>..]&, deadline: i64) -> bool {
     if l.closed || clock_ns() > deadline { return false; }
     out.append(l.data); l.data.resize(0); return true;
 }
-fn close(l: Log&, out: u8[>..]&, deadline: i64) -> bool {
+inline fn close(l: Log&, out: u8[>..]&, deadline: i64) -> bool {
     if !flush(l, out, deadline) { return false; } l.closed = true; return true;
 }
 
@@ -36,15 +36,15 @@ struct LogConfig {
     vmodule_count: i64         = 0,
     vmodules:      VModule[16] = [VModule { .. }; 16],
 }
-fn ascii_lower(c: u8) -> u8 {
+inline fn ascii_lower(c: u8) -> u8 {
     return if c >= 'A' && c <= 'Z' { c + 32 } else { c };
 }
-fn eq_ci(a: const u8[:], b: const u8[:]) -> bool {
+inline fn eq_ci(a: const u8[:], b: const u8[:]) -> bool {
     if a.len != b.len { return false; }
     for i in a.len { if ascii_lower(a[i]) != ascii_lower(b[i]) { return false; } }
     return true;
 }
-fn level_parse(name: const u8[:]) -> i64 {
+inline fn level_parse(name: const u8[:]) -> i64 {
     if eq_ci(name, "trace") { return 0; }
     if eq_ci(name, "debug") { return 1; }
     if eq_ci(name, "info") { return 2; }
@@ -53,7 +53,7 @@ fn level_parse(name: const u8[:]) -> i64 {
     if eq_ci(name, "fatal") || eq_ci(name, "panic") || eq_ci(name, "dpanic") { return 5; }
     return -1;
 }
-fn level_name(lvl: i64) -> const u8[:] {
+inline fn level_name(lvl: i64) -> const u8[:] {
     if lvl == 0 { return "trace"; }
     if lvl == 1 { return "debug"; }
     if lvl == 2 { return "info"; }
@@ -62,13 +62,13 @@ fn level_name(lvl: i64) -> const u8[:] {
     if lvl == 5 { return "fatal"; }
     return "unknown";
 }
-fn klog_prefix(lvl: i64) -> u8 {
+inline fn klog_prefix(lvl: i64) -> u8 {
     if lvl <= 2 { return 'I'; }
     if lvl == 3 { return 'W'; }
     if lvl == 4 { return 'E'; }
     return 'F';
 }
-fn pattern_valid(p: const u8[:]) -> bool {
+inline fn pattern_valid(p: const u8[:]) -> bool {
     if p.len == 0 || p.len > 64 { return false; }
     var stars = 0;
     for c in p {
@@ -109,12 +109,12 @@ fn effective_verbosity(cfg: const LogConfig&, logger_name: const u8[:]) -> i64 {
     }
     return cfg.verbosity;
 }
-fn should_emit(cfg: const LogConfig&, logger_name: const u8[:], severity: i64, v_level: i64) -> bool {
+inline fn should_emit(cfg: const LogConfig&, logger_name: const u8[:], severity: i64, v_level: i64) -> bool {
     if severity < 0 || severity > 5 || v_level < 0 || v_level > 10 { return false; }
     if severity < cfg.min_level { return false; }
     return v_level <= effective_verbosity(cfg, logger_name);
 }
-fn logger_child(parent: const u8[:], name: const u8[:], out: u8[>..]&) -> bool {
+inline fn logger_child(parent: const u8[:], name: const u8[:], out: u8[>..]&) -> bool {
     if out.len != 0 || name.len == 0 || name.len > 64 { return false; }
     for c in name { if c <= 32 || c == 127 || c == '/' { return false; } }
     if parent.len == 0 { out.append(name); return true; }
@@ -122,7 +122,7 @@ fn logger_child(parent: const u8[:], name: const u8[:], out: u8[>..]&) -> bool {
     out.append(parent); out.push('/'); out.append(name);
     return true;
 }
-fn is_sensitive_key(key: const u8[:]) -> bool {
+inline fn is_sensitive_key(key: const u8[:]) -> bool {
     return eq_ci(key, "token") || eq_ci(key, "secret") || eq_ci(key, "password")
         || eq_ci(key, "authorization") || eq_ci(key, "cookie")
         || eq_ci(key, "apikey") || eq_ci(key, "api_key")
@@ -135,7 +135,7 @@ fn redact_value(val: const u8[:], out: u8[>..]&) {
     }
     out.append(val);
 }
-fn safe_field_key(key: const u8[:]) -> bool {
+inline fn safe_field_key(key: const u8[:]) -> bool {
     if key.len == 0 || key.len > 64 { return false; }
     for c in key {
         if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.') { return false; }
@@ -148,13 +148,13 @@ fn logfmt_append(out: u8[>..]&, val: const u8[:]) {
     if !quote { out.append(val); return; }
     json::format_string(out, val);
 }
-fn format_field_val(cfg: const LogConfig&, f: const Field&, out: u8[>..]&) {
+inline fn format_field_val(cfg: const LogConfig&, f: const Field&, out: u8[>..]&) {
     let masked = cfg.redact && is_sensitive_key(f.key);
     if masked { out.append("[REDACTED]"); return; }
     if cfg.redact { redact_value(f.val, out); } else { out.append(f.val); }
 }
 // Returns: 0=filtered, 1=encoded, -1=invalid.
-fn encode_record(
+inline fn encode_record(
     cfg:      const LogConfig&, ts: const u8[:], logger_name: const u8[:],
     severity: i64, v_level: i64, msg: const u8[:], fields: const Field[:],
     out:      u8[>..]&,
@@ -203,7 +203,7 @@ fn encode_record(
     out.append(line);
     return 1;
 }
-fn write_record(
+inline fn write_record(
     l:        Log&, cfg: const LogConfig&, ts: const u8[:], logger_name: const u8[:],
     severity: i64, v_level: i64, msg: const u8[:], fields: const Field[:],
     dropped:  i64&,
